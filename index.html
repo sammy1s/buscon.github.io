@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Buscador Pro de Imágenes Gratis | Validación de URLs</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%236c63ff'%3E%3Cpath d='M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z'/%3E%3C/svg%3E">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: radial-gradient(circle at 10% 20%, #12122b, #0a0a1a);
+    color: #f0f3ff;
+    min-height: 100vh;
+  }
+  .dashboard { max-width: 1400px; margin: 0 auto; padding: 1.5rem; }
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 2rem;
+  }
+  .header h1 {
+    font-size: 1.9rem;
+    background: linear-gradient(135deg, #e0e7ff, #a78bfa);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+  }
+  .lupa-icon { width: 42px; height: 42px; filter: drop-shadow(0 2px 5px rgba(108,99,255,0.5)); }
+  .two-columns { display: flex; gap: 24px; flex-wrap: wrap; }
+  
+  /* Columna izquierda */
+  .search-panel {
+    flex: 1.2;
+    min-width: 280px;
+    background: rgba(20, 25, 45, 0.65);
+    backdrop-filter: blur(8px);
+    border-radius: 32px;
+    padding: 1.8rem;
+    border: 1px solid rgba(108, 99, 255, 0.4);
+  }
+  .search-panel h2 { font-size: 1.5rem; margin-bottom: 1rem; }
+  .query-input-wrapper {
+    background: #0f1425;
+    border-radius: 60px;
+    padding: 4px 4px 4px 20px;
+    display: flex;
+    align-items: center;
+    border: 1px solid #2d3a6e;
+  }
+  .query-input-wrapper:focus-within { border-color: #6c63ff; box-shadow: 0 0 0 2px rgba(108,99,255,0.3); }
+  .query-input-wrapper input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    padding: 14px 8px 14px 0;
+    font-size: 1.1rem;
+    color: white;
+    outline: none;
+  }
+  .query-input-wrapper button {
+    background: #6c63ff;
+    border-radius: 50px;
+    padding: 10px 24px;
+    white-space: nowrap;
+  }
+  .info-badge {
+    background: rgba(108,99,255,0.2);
+    border-radius: 20px;
+    padding: 8px 12px;
+    font-size: 0.8rem;
+    text-align: center;
+    margin-top: 15px;
+  }
+  .seleccion-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+    justify-content: center;
+  }
+  .seleccion-actions button { background: #2d2c4a; padding: 8px 16px; font-size: 0.8rem; }
+  
+  /* Columna derecha */
+  .sites-panel {
+    flex: 2;
+    min-width: 420px;
+    background: rgba(20, 25, 45, 0.65);
+    backdrop-filter: blur(8px);
+    border-radius: 32px;
+    padding: 1.5rem;
+    border: 1px solid rgba(108, 99, 255, 0.4);
+  }
+  .sites-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+  .sites-header h3 { font-size: 1.3rem; }
+  .counter { background: #6c63ff40; padding: 4px 12px; border-radius: 40px; font-size: 0.8rem; }
+  .selected-counter { background: #22c55e40; padding: 4px 12px; border-radius: 40px; font-size: 0.75rem; }
+  
+  .site-list {
+    max-height: 400px;
+    overflow-y: auto;
+    margin: 15px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .site {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255,255,255,0.05);
+    padding: 10px 14px;
+    border-radius: 50px;
+  }
+  .site:hover { background: rgba(108, 99, 255, 0.2); }
+  .site-left { display: flex; align-items: center; gap: 12px; flex: 1; }
+  .site-left input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; accent-color: #6c63ff; }
+  .site-name { font-weight: 500; font-size: 0.9rem; }
+  .site-actions { display: flex; gap: 8px; }
+  .site-actions button { padding: 5px 12px; font-size: 0.75rem; }
+  .edit-btn { background: #e67e22 !important; }
+  .delete { background: #b91c1c; padding: 5px 12px; border-radius: 30px; cursor: pointer; font-size: 0.75rem; }
+  
+  .add-box {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 15px 0 5px;
+  }
+  .add-box input {
+    flex: 1;
+    padding: 10px 14px;
+    border-radius: 40px;
+    border: none;
+    background: #0f1425;
+    color: white;
+  }
+  .add-box button { padding: 10px 18px; }
+  
+  /* VALIDACIÓN - ESTILOS MEJORADOS */
+  .validation-container {
+    margin-top: 8px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s;
+  }
+  .validation-ok {
+    background: #1e2a1e;
+    color: #4ade80;
+    border-left: 3px solid #4ade80;
+  }
+  .validation-error {
+    background: #2c1a1a;
+    color: #f87171;
+    border-left: 3px solid #f87171;
+  }
+  .validation-warn {
+    background: #2f2a1a;
+    color: #facc15;
+    border-left: 3px solid #facc15;
+  }
+  .validation-icon { font-size: 1.1rem; }
+  
+  .bottom-section {
+    margin-top: 30px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+  }
+  .sugerencias-card {
+    flex: 1.5;
+    background: rgba(0, 0, 0, 0.45);
+    border-radius: 28px;
+    padding: 1.2rem;
+    border-left: 4px solid #6c63ff;
+  }
+  .guide-card {
+    flex: 1;
+    background: rgba(0, 0, 0, 0.45);
+    border-radius: 28px;
+    padding: 1.2rem;
+    font-size: 0.85rem;
+  }
+  .guide-card code {
+    background: #0b0e1a;
+    padding: 4px 8px;
+    border-radius: 12px;
+    font-family: monospace;
+    font-size: 0.75rem;
+    display: inline-block;
+    margin: 4px 0;
+  }
+  .sugerencia-item {
+    background: rgba(108,99,255,0.2);
+    border-radius: 40px;
+    padding: 6px 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 5px 8px 5px 0;
+  }
+  .sugerencia-item button { padding: 3px 10px; font-size: 0.7rem; }
+  .top-actions {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+  button, .delete { cursor: pointer; transition: 0.1s; }
+  button:hover { transform: scale(0.96); opacity: 0.9; }
+</style>
+</head>
+<body>
+
+<div class="dashboard">
+  <div class="header">
+    <svg class="lupa-icon" viewBox="0 0 24 24" fill="none">
+      <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" fill="#6c63ff"/>
+    </svg>
+    <h1>🔎 Buscador Pro de Imágenes Gratis</h1>
+  </div>
+
+  <div class="top-actions">
+    <button id="backupBtn">💾 Backup HTML</button>
+    <label for="importFile" style="background:#2d2c4a; padding:8px 20px; border-radius:40px; cursor:pointer;">📂 Importar backup</label>
+    <input type="file" id="importFile" onchange="importar(event)" style="display:none;">
+    <button id="restoreDefaultBtn">🔄 Restaurar originales</button>
+  </div>
+
+  <div class="two-columns">
+    <div class="search-panel">
+      <h2>🔍 Palabra a buscar</h2>
+      <div class="big-search">
+        <div class="query-input-wrapper">
+          <input type="text" id="query" placeholder="Ej: atardecer, arquitectura, gatos..." autocomplete="off">
+          <button id="buscarBtn">🚀 Buscar seleccionados</button>
+        </div>
+        <div class="info-badge">
+          ✅ <span id="selectedCountDisplay">0</span> sitios seleccionados de <span id="totalCountDisplay">0</span>
+        </div>
+        <div class="seleccion-actions">
+          <button id="selectAllBtn">✓ Seleccionar todos</button>
+          <button id="selectNoneBtn">✗ Ninguno</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sites-panel">
+      <div class="sites-header">
+        <h3>🌐 Mis sitios de imágenes</h3>
+        <div style="display: flex; gap: 12px;">
+          <span class="counter" id="contadorSitios">0 sitios</span>
+          <span class="selected-counter" id="selectedBadge">✓ 0 seleccionados</span>
+        </div>
+      </div>
+      <div id="lista" class="site-list"></div>
+      
+      <div class="add-box">
+        <input type="text" id="nuevoNombre" placeholder="Nombre del sitio">
+        <input type="text" id="nuevoURL" placeholder="URL con {q}  https://ejemplo.com/search?q={q}">
+        <button id="addBtn">➕ Añadir sitio</button>
+      </div>
+      <!-- Contenedor de validación MEJORADO -->
+      <div id="mensajeURL" class="validation-container" style="display: none;"></div>
+    </div>
+  </div>
+
+  <div class="bottom-section">
+    <div class="sugerencias-card">
+      <h4>🎲 Sitios nuevos que quizá no conoces (gratis)</h4>
+      <button id="btnMostrarSugerencias" style="background:#3b3b6b; margin: 10px 0; padding: 6px 18px;">📋 Mostrar / ocultar sugerencias</button>
+      <div id="panelSugerencias" style="display:none; margin-top:12px;"></div>
+    </div>
+    <div class="guide-card">
+      <h4>📘 Guía rápida</h4>
+      <p>✔ Marca los sitios que quieres usar en tu búsqueda.<br>
+      ✔ Cada URL debe contener <code>{q}</code><br>
+      ✔ Al escribir la URL verás una validación INSTANTÁNEA:<br>
+      &nbsp;&nbsp;<span style="color:#4ade80;">🟢 Verde</span> = válida &nbsp;|&nbsp; <span style="color:#facc15;">🟡 Amarillo</span> = corregida &nbsp;|&nbsp; <span style="color:#f87171;">🔴 Rojo</span> = error<br>
+      ✔ Usa <strong>✏️ Editar</strong> para modificar cualquier sitio.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== DATOS POR DEFECTO ====================
+const sitiosDefault = [
+  {nombre: "Unsplash", url: "https://unsplash.com/s/photos/{q}", seleccionado: true},
+  {nombre: "Pexels", url: "https://www.pexels.com/search/{q}/", seleccionado: true},
+  {nombre: "Pixabay", url: "https://pixabay.com/images/search/{q}/", seleccionado: true},
+  {nombre: "Openverse", url: "https://openverse.org/search/?q={q}", seleccionado: false},
+  {nombre: "Burst (Shopify)", url: "https://burst.shopify.com/photos/search?utf8=✓&q={q}", seleccionado: false},
+  {nombre: "StockSnap", url: "https://stocksnap.io/search/{q}", seleccionado: false},
+  {nombre: "Reshot", url: "https://www.reshot.com/search/{q}/", seleccionado: false},
+  {nombre: "Kaboompics", url: "https://kaboompics.com/search?query={q}", seleccionado: false},
+  {nombre: "Freely stock", url: "https://freelystock.com/search?q={q}", seleccionado: false}
+];
+
+const sitiosSugeridos = [
+  {nombre: "Freerange Stock", url: "https://freerangestock.com/search.php?search={q}"},
+  {nombre: "StockVault", url: "https://www.stockvault.net/search/{q}"},
+  {nombre: "Picjumbo", url: "https://picjumbo.com/?s={q}"},
+  {nombre: "Gratisography", url: "https://gratisography.com/?s={q}"},
+  {nombre: "FoodiesFeed", url: "https://www.foodiesfeed.com/?s={q}"},
+  {nombre: "ISO Republic", url: "https://isorepublic.com/page/1/?s={q}"},
+  {nombre: "Magdeleine", url: "https://magdeleine.co/browse/{q}/"},
+  {nombre: "Skitterphoto", url: "https://skitterphoto.com/search/{q}"},
+  {nombre: "NegativeSpace", url: "https://negativespace.co/?s={q}"},
+  {nombre: "LibreShot", url: "https://libreshot.com/?s={q}"},
+  {nombre: "Visual Hunt", url: "https://visualhunt.com/search/instant/?q={q}"}
+];
+
+let sitios = [];
+
+function cargarDesdeLocalStorage() {
+  const stored = localStorage.getItem("sitios_pro_images_v2");
+  if(stored) {
+    try {
+      sitios = JSON.parse(stored);
+      if(!sitios.length) sitios = JSON.parse(JSON.stringify(sitiosDefault));
+      else sitios.forEach(s => { if(s.seleccionado === undefined) s.seleccionado = true; });
+    } catch(e) { sitios = JSON.parse(JSON.stringify(sitiosDefault)); }
+  } else {
+    sitios = JSON.parse(JSON.stringify(sitiosDefault));
+  }
+  actualizarContadores();
+}
+
+function guardarEnLocalStorage() {
+  localStorage.setItem("sitios_pro_images_v2", JSON.stringify(sitios));
+  actualizarContadores();
+}
+
+function actualizarContadores() {
+  const total = sitios.length;
+  const seleccionados = sitios.filter(s => s.seleccionado).length;
+  if(document.getElementById("contadorSitios")) document.getElementById("contadorSitios").innerText = total + " sitios";
+  if(document.getElementById("selectedBadge")) document.getElementById("selectedBadge").innerText = `✓ ${seleccionados} seleccionados`;
+  if(document.getElementById("selectedCountDisplay")) document.getElementById("selectedCountDisplay").innerText = seleccionados;
+  if(document.getElementById("totalCountDisplay")) document.getElementById("totalCountDisplay").innerText = total;
+}
+
+function escapeHtml(str) {
+  return str.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[m]);
+}
+
+function render() {
+  const listaDiv = document.getElementById("lista");
+  if(!listaDiv) return;
+  listaDiv.innerHTML = "";
+  if(sitios.length === 0) {
+    listaDiv.innerHTML = `<div style="text-align:center; padding:20px;">✨ No hay sitios. Añade usando el formulario.</div>`;
+    return;
+  }
+  sitios.forEach((s, idx) => {
+    const sitioDiv = document.createElement("div");
+    sitioDiv.className = "site";
+    sitioDiv.innerHTML = `
+      <div class="site-left">
+        <input type="checkbox" class="site-checkbox" data-index="${idx}" ${s.seleccionado ? 'checked' : ''}>
+        <span class="site-name">🔹 ${escapeHtml(s.nombre)}</span>
+      </div>
+      <div class="site-actions">
+        <button class="open-btn" data-index="${idx}">🔍 Abrir</button>
+        <button class="edit-btn" data-index="${idx}">✏️ Editar</button>
+        <span class="delete" data-index="${idx}">🗑️ X</span>
+      </div>
+    `;
+    listaDiv.appendChild(sitioDiv);
+  });
+  
+  document.querySelectorAll('.open-btn').forEach(btn => {
+    btn.removeEventListener('click', openHandler);
+    btn.addEventListener('click', openHandler);
+  });
+  document.querySelectorAll('.edit-btn').forEach(btn => {
+    btn.removeEventListener('click', editHandler);
+    btn.addEventListener('click', editHandler);
+  });
+  document.querySelectorAll('.delete').forEach(del => {
+    del.removeEventListener('click', deleteHandler);
+    del.addEventListener('click', deleteHandler);
+  });
+  document.querySelectorAll('.site-checkbox').forEach(chk => {
+    chk.removeEventListener('change', checkboxHandler);
+    chk.addEventListener('change', checkboxHandler);
+  });
+}
+
+function checkboxHandler(e) {
+  const idx = parseInt(e.currentTarget.getAttribute('data-index'));
+  if(!isNaN(idx) && sitios[idx]) {
+    sitios[idx].seleccionado = e.currentTarget.checked;
+    guardarEnLocalStorage();
+  }
+}
+
+function openHandler(e) { abrir(parseInt(e.currentTarget.getAttribute('data-index'))); }
+function deleteHandler(e) { eliminar(parseInt(e.currentTarget.getAttribute('data-index'))); }
+
+function abrir(index) {
+  let query = document.getElementById("query").value.trim();
+  let term = query ? encodeURIComponent(query) : "imagenes";
+  let url = sitios[index].url.replace(/{q}/gi, term).replace(/{query}/gi, term).replace(/{search}/gi, term);
+  window.open(url, "_blank");
+}
+
+function eliminar(index) {
+  if(index >= 0 && index < sitios.length) {
+    sitios.splice(index, 1);
+    guardarEnLocalStorage();
+    render();
+  }
+}
+
+function buscar() {
+  let rawQuery = document.getElementById("query").value.trim();
+  if(!rawQuery) return alert("✏️ Escribe algo para buscar imágenes");
+  const termino = encodeURIComponent(rawQuery);
+  const seleccionados = sitios.filter(s => s.seleccionado === true);
+  if(seleccionados.length === 0) return alert("❌ No hay sitios seleccionados. Marca al menos un checkbox.");
+  
+  seleccionados.forEach((sitio, i) => {
+    setTimeout(() => {
+      let urlFinal = sitio.url.replace(/{q}/gi, termino).replace(/{query}/gi, termino).replace(/{search}/gi, termino);
+      window.open(urlFinal, "_blank");
+    }, i * 280);
+  });
+}
+
+function seleccionarTodos(estado) {
+  sitios.forEach(s => s.seleccionado = estado);
+  guardarEnLocalStorage();
+  render();
+}
+
+// ========== VALIDACIÓN MEJORADA DE URL ==========
+function validarURL() {
+  const input = document.getElementById("nuevoURL");
+  const msgDiv = document.getElementById("mensajeURL");
+  let urlRaw = input.value;
+  
+  if(!urlRaw.trim()) {
+    msgDiv.style.display = "none";
+    return;
+  }
+  
+  msgDiv.style.display = "flex";
+  
+  // Corrección automática de variantes
+  let corregida = urlRaw
+    .replace(/{Q}/g, "{q}")
+    .replace(/{QUERY}/gi, "{q}")
+    .replace(/{search}/gi, "{q}")
+    .replace(/{Search}/g, "{q}")
+    .replace(/%s/g, "{q}");
+  
+  if(corregida !== urlRaw) {
+    input.value = corregida;
+    msgDiv.innerHTML = `<span class="validation-icon">⚠️</span> Se corrigió automáticamente: ahora usa {q}`;
+    msgDiv.className = "validation-container validation-warn";
+    return;
+  }
+  
+  // Verificar {q}
+  if(!corregida.includes("{q}")) {
+    msgDiv.innerHTML = `<span class="validation-icon">❌</span> Error: La URL debe contener {q} (donde irá tu búsqueda)`;
+    msgDiv.className = "validation-container validation-error";
+    return;
+  }
+  
+  // Verificar protocolo
+  if(!corregida.startsWith("http://") && !corregida.startsWith("https://")) {
+    msgDiv.innerHTML = `<span class="validation-icon">⚠️</span> La URL debería empezar con http:// o https://`;
+    msgDiv.className = "validation-container validation-warn";
+    return;
+  }
+  
+  // Todo correcto
+  msgDiv.innerHTML = `<span class="validation-icon">✅</span> URL válida! El sitio funcionará correctamente.`;
+  msgDiv.className = "validation-container validation-ok";
+}
+
+// ========== EDITAR Y AGREGAR ==========
+let editandoIndex = null;
+
+function editHandler(e) {
+  const idx = parseInt(e.currentTarget.getAttribute('data-index'));
+  const sitio = sitios[idx];
+  document.getElementById("nuevoNombre").value = sitio.nombre;
+  document.getElementById("nuevoURL").value = sitio.url;
+  const btn = document.getElementById("addBtn");
+  btn.innerHTML = "💾 Guardar cambios";
+  btn.style.background = "#e67e22";
+  editandoIndex = idx;
+  const newBtn = btn.cloneNode(true);
+  btn.parentNode.replaceChild(newBtn, btn);
+  newBtn.id = "addBtn";
+  newBtn.addEventListener('click', function guardarEdit() {
+    const nombre = document.getElementById("nuevoNombre").value.trim();
+    let url = document.getElementById("nuevoURL").value.trim();
+    if(!nombre) return alert("❌ El nombre es obligatorio");
+    if(!url.includes("{q}")) return alert("❌ La URL debe contener {q}");
+    sitios[editandoIndex] = {nombre, url, seleccionado: sitios[editandoIndex].seleccionado};
+    guardarEnLocalStorage();
+    render();
+    document.getElementById("nuevoNombre").value = "";
+    document.getElementById("nuevoURL").value = "";
+    newBtn.innerHTML = "➕ Añadir sitio";
+    newBtn.style.background = "";
+    editandoIndex = null;
+    newBtn.removeEventListener('click', guardarEdit);
+    newBtn.addEventListener('click', agregar);
+    const msgDiv = document.getElementById("mensajeURL");
+    msgDiv.innerHTML = `<span class="validation-icon">✅</span> Sitio editado correctamente`;
+    msgDiv.className = "validation-container validation-ok";
+    msgDiv.style.display = "flex";
+    setTimeout(() => { if(msgDiv.innerHTML.includes("editado")) msgDiv.style.display = "none"; }, 2000);
+  });
+  validarURL();
+}
+
+function agregar() {
+  const nombre = document.getElementById("nuevoNombre").value.trim();
+  let url = document.getElementById("nuevoURL").value.trim();
+  if(!nombre) return alert("❌ Escribe un nombre para el sitio");
+  if(!url.includes("{q}")) return alert("❌ La URL debe contener {q} (usa el validador para ayudarte)");
+  
+  sitios.push({nombre, url, seleccionado: true});
+  guardarEnLocalStorage();
+  render();
+  document.getElementById("nuevoNombre").value = "";
+  document.getElementById("nuevoURL").value = "";
+  const msgDiv = document.getElementById("mensajeURL");
+  msgDiv.innerHTML = `<span class="validation-icon">✅</span> ¡Sitio añadido correctamente!`;
+  msgDiv.className = "validation-container validation-ok";
+  msgDiv.style.display = "flex";
+  setTimeout(() => { if(msgDiv.innerHTML.includes("añadido")) msgDiv.style.display = "none"; }, 2000);
+}
+
+function mostrarSugerencias() {
+  const panel = document.getElementById("panelSugerencias");
+  if(panel.style.display === "none") {
+    let html = `<div style="display:flex; flex-wrap:wrap;">`;
+    sitiosSugeridos.forEach(s => {
+      const ya = sitios.some(ex => ex.url === s.url);
+      html += `<div class="sugerencia-item"><span>📷 ${escapeHtml(s.nombre)}</span>${ya ? '<span style="color:#4ade80;">✓</span>' : `<button class="sug-add" data-nombre="${escapeHtml(s.nombre)}" data-url="${s.url.replace(/"/g, '&quot;')}">➕ Añadir</button>`}</div>`;
+    });
+    html += `</div>`;
+    panel.innerHTML = html;
+    panel.style.display = "block";
+    document.querySelectorAll('.sug-add').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const nombre = btn.getAttribute('data-nombre');
+        const url = btn.getAttribute('data-url');
+        if(!sitios.some(s => s.url === url)) {
+          sitios.push({nombre, url, seleccionado: true});
+          guardarEnLocalStorage();
+          render();
+          mostrarSugerencias();
+          alert(`✅ ${nombre} añadido`);
+        } else alert("Ya existe");
+      });
+    });
+  } else { panel.style.display = "none"; }
+}
+
+function restaurarDefault() {
+  if(confirm("Restaurar lista original?")) {
+    sitios = JSON.parse(JSON.stringify(sitiosDefault));
+    guardarEnLocalStorage();
+    render();
+    if(document.getElementById("panelSugerencias").style.display === "block") mostrarSugerencias();
+  }
+}
+
+function exportarHTML() {
+  const dataStr = JSON.stringify(sitios);
+  const blob = new Blob([`<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body><script>localStorage.setItem("sitios_pro_images_v2", '${dataStr.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}');alert("Backup restaurado correctamente");<\/script><h2>Backup</h2></body></html>`], {type: "text/html"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "image_backup.html"; a.click();
+}
+
+function importar(e) {
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const match = ev.target.result.match(/localStorage\.setItem\("sitios_pro_images_v2",\s*'(.*?)'\)/s);
+    if(match) {
+      try {
+        sitios = JSON.parse(match[1].replace(/\\'/g, "'").replace(/\\\\/g, "\\"));
+        sitios.forEach(s => { if(s.seleccionado === undefined) s.seleccionado = true; });
+        guardarEnLocalStorage();
+        render();
+        alert("Importado correctamente");
+      } catch(err) { alert("Error al importar"); }
+    } else alert("Formato de backup no válido");
+  };
+  reader.readAsText(file);
+}
+
+// Inicialización
+cargarDesdeLocalStorage();
+render();
+
+document.getElementById("buscarBtn").addEventListener("click", buscar);
+document.getElementById("addBtn").addEventListener("click", agregar);
+document.getElementById("backupBtn").addEventListener("click", exportarHTML);
+document.getElementById("restoreDefaultBtn").addEventListener("click", restaurarDefault);
+document.getElementById("btnMostrarSugerencias").addEventListener("click", mostrarSugerencias);
+document.getElementById("selectAllBtn").addEventListener("click", () => seleccionarTodos(true));
+document.getElementById("selectNoneBtn").addEventListener("click", () => seleccionarTodos(false));
+document.getElementById("query").addEventListener("keypress", e => { if(e.key === "Enter") buscar(); });
+document.getElementById("nuevoURL").addEventListener("input", validarURL);
+</script>
+</body>
+</html>
